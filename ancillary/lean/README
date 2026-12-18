@@ -1,0 +1,219 @@
+Lean checks of the local inputs from Li
+=======================================
+
+These six modules belong to the 24-cell proof. They import the Lean
+development accompanying K. Li, Hexagon 2612.02146v2. The ordinary
+volume replay and these Lean checks run separately.
+
+Check the files first
+---------------------
+
+Start in ancillary, the folder that contains MANIFEST. Compare the
+output of the first command with the SHA-256 digest of MANIFEST in
+Section 16.1 of the paper. Run the second command only after they
+match. It should print nothing and return 0.
+
+    sha256sum MANIFEST
+    sha256sum --quiet -c MANIFEST
+
+MANIFEST covers check.py, the audit program and the six modules.
+
+Build from source
+-----------------
+
+Use the following exact revision of Felpix-Studios/sphere-packing.
+
+    7c17998e895690854512d486e44a824a00c4ee59
+
+One way to obtain it is to unpack the source archive at
+
+    https://github.com/Felpix-Studios/sphere-packing/archive/7c17998e895690854512d486e44a824a00c4ee59.tar.gz
+
+Keep the entire source tree. Use a POSIX shell, Git for Lake's
+dependencies, Python 3.11 or later, elan, Lean and Lake. The file
+preprints/D4/lean/lean-toolchain selects Lean 4.33.1. The adjacent
+lake-manifest.json pins Mathlib at
+
+    0df444a360eaa60ab8c11dca51a86af692955474
+
+and fixes the eight other packages. Use the locked versions. The
+initial setup needs network access unless the toolchain and libraries
+are already installed. The build and kernel checks can take many
+hours. We have no timing for a full run with D4_THREADS=1. Allow
+about 12 GB of build files plus the libraries and at least 2 GiB
+of spare disk space.
+One module alone used over 18 GiB of memory here. Allow ample room
+for the operating system and the rest of the toolchain.
+
+Stay in ancillary. Set D4 to the absolute path of preprints/D4 in
+the extracted source tree. Use paths without colons, tabs or newlines.
+For a clean build the paths d4-kernel-build and d4-cross in D4 must
+be unused. Run these commands in order and require exit zero.
+
+    set -e
+    D4=/absolute/path/to/sphere-packing/preprints/D4
+    (cd "$D4/lean" && nice -n 10 sh scripts/check.sh sources)
+    (cd "$D4/lean" && D4_THREADS=1 nice -n 10 sh scripts/check.sh)
+    nice -n 10 python3 -IBS lean/check.py "$D4"
+
+The first command inside the source tree checks the inventory.
+The second uses Li's driver with its default sequential schedule.
+It runs the locked library setup, compilation, the declaration audit,
+a second kernel pass at trust level zero and supplementary comparisons.
+For the full driver check, inspect d4-kernel-build/verified.json and
+d4-cross/cross.json under D4 as described in Li's verification guide
+for this revision. A completed compilation and
+declaration audit alone do not certify those later stages.
+
+What lean/check.py does
+-----------------------
+
+If Li's driver has already finished, so that
+d4-kernel-build/verified.json exists, the final command can be run
+on its own. Use a trusted local build in its original location. The
+helper uses the compiler and library paths recorded in
+d4-kernel-build/config.json. It checks the source manifest digest,
+the six data files against the upstream sources, the counts in
+audit/closure.tsv and the compiler digest. It also compares each of
+the 1,752 compiled modules in d4-kernel-build/obj with the SHA-256
+digest in its receipt, and each receipt with the digest recorded in
+verified.json. So the modules used below are the ones that Li's
+driver compiled, audited and replayed.
+
+Next it compares the SHA-256 digests of the six modules and of
+audit/Audit.lean with the values recorded in check.py. This
+identifies the files. The remaining steps establish from the files
+themselves what they prove.
+
+Compiling a Lean module runs the commands in it, so the helper
+screens the source text before compiling anything. Outside comments
+a module may use only the commands of the deposited modules, each at
+the start of a line. These are import, open, namespace, end,
+noncomputable section, the variable line and the linter option line
+used here, theorem, def, structure and #print axioms. Every word must be
+one of the words of the deposited modules recorded in check.py, and
+words such as sorry, axiom and native_decide are refused outright.
+Strings, name literals, attributes and characters outside the
+recorded set are refused. A module therefore cannot switch off a
+warning, set another option, define syntax or run code of its own.
+The imports, the declared names and the #print axioms commands must
+also be the recorded ones.
+
+The helper runs Lean with an environment of its own that contains
+only LEAN_PATH, LEAN_SYSROOT and LEAN_NUM_THREADS=1, so settings in
+the calling shell such as LD_LIBRARY_PATH or LD_PRELOAD do not reach
+Lean. It places a fresh temporary output directory and
+d4-kernel-build/obj ahead of the locked libraries on LEAN_PATH.
+From ancillary/lean it runs, for each module M in order QPGeneral,
+Pins, QPNamedA, QPNamed, QPScalar, Prop21Gate, the equivalent of
+
+    lean -j1 -s65536 -DautoImplicit=false --json M.lean -o "$out/M.olean"
+
+Any warning, error or other unexpected message fails the check.
+
+With only d4-kernel-build/obj and the locked libraries on LEAN_PATH,
+the helper then runs the audit program,
+
+    lean -s65536 --run audit/Audit.lean "$out" QPGeneral,Pins,QPNamedA,QPNamed,QPScalar,Prop21Gate NAME...
+
+for a fixed list of 47 names. The list covers all 45 theorems,
+definitions and structures in the modules, plus
+D4.Global.local_count_checked and SpherePacking.proposition_2_1.
+The program reads the compiled modules as data and never imports
+them, so none of their code runs. It loads the modules they import
+from Li's build and checks that the kernel refuses a deliberately
+mistyped theorem. Then it resubmits every constant of the six modules
+to the kernel and confirms that each one was added unchanged. Axioms,
+unsafe or partial constants and constants already present in the
+imports are refused. Axioms are collected by following every constant
+used in types, values, constructors and recursor rules, through the
+libraries as well. The axiom lists that Lean stores in compiled files
+are not used.
+
+The helper requires that the compiled modules contain exactly the 75
+recorded constants. These are the 45 declarations and 30 constants
+that Lean generates for them, such as the constructor, recursors and
+projections of Hyp, equation and congruence lemmas and auxiliary
+proofs. It requires the axiom list [propext, Classical.choice,
+Quot.sound] for each of the 47 names, and no other axiom in any
+constant of the six modules. It compares the SHA-256 digest of each
+audited statement with the value recorded in check.py. These
+statements are the types of the theorems, the types and values of
+the definitions, and the type and constructor of Hyp, written without
+binder names. Finally it checks the 40 reports printed by the modules
+while they compile. Pins states the meanings of Li's definitions as
+theorems proved by definitional equality, so they are audited like
+the other results.
+
+The helper checks the audit list against the 15 declaration names
+recorded from the Lean passages in Sections 2, 3.1 and 16.2. If
+main.tex is next to the unpacked ancillary folder, it checks those
+names directly against the paper as well. To use a separate copy
+of the paper, run the following command from ancillary.
+
+    nice -n 10 python3 -IBS lean/check.py "$D4" /path/to/main.tex
+
+The expected last line in either case is
+
+    PASS six Lean modules, kernel replay, axioms and statements
+
+The helper used about two minutes and 7 GB of memory here.
+
+What remains trusted
+--------------------
+
+The helper checks the six modules, the audit program and the six
+data files. It relies on the following without checking them.
+
+* The Lean 4.33.1 toolchain named in d4-kernel-build/config.json.
+  The helper compares only the digest of bin/lean, a small launcher,
+  with the value recorded there. The kernel and elaborator are in the
+  shared library lib/lean/libleanshared.so, and the core library
+  (Init, Std and Lean) is also in lib/lean.
+* Mathlib and the other locked packages as built, in the library
+  folders listed in config.json.
+* Li's development as recorded by Li's driver. The helper shows that
+  the compiled modules are the ones in the receipts and in
+  verified.json, but it does not repeat the driver's checks.
+
+To compare the toolchain with the official release, set T to the
+folder above bin/lean in config.json and run the commands below.
+The tar command needs zstd. The archive's SHA-256 digest should be
+890afd185370f85666025b883914ab4f4b339136f8c96167b69cfb62aecaf235,
+and the last command prints nothing if the toolchain is unchanged.
+
+    T=/path/to/leanprover--lean4---v4.33.1
+    curl -LO https://github.com/leanprover/lean4/releases/download/v4.33.1/lean-4.33.1-linux.tar.zst
+    sha256sum lean-4.33.1-linux.tar.zst
+    mkdir official
+    tar --zstd -xf lean-4.33.1-linux.tar.zst -C official
+    diff -r official/lean-4.33.1-linux "$T"
+
+Statements and scope
+--------------------
+
+* Prop21Gate derives the bound for a finite subset of other centres
+  from SpherePacking.proposition_2_1, proving finite support. It also
+  gives the sum indexed by distinct sites and a second proof using
+  D4.Global.local_count_checked on the finite packing.
+* QPGeneral sums the marked inequalities, retaining the triple
+  remainder G_* in (Q). It uses the triple sign to drop G_* in (P).
+* Pins states the meanings of realization, the cosine limits, the
+  squared marks, the energy, the polynomial basis and the floor.
+* QPNamedA defines Hyp, the explicit row-II data and the exact rational
+  rhs. It proves the inequalities for any checked face. The theorem
+  rhs_bounds puts rhs strictly between .000358517814388 and
+  .000358517814389. The theorem rhs_lt gives the coarser .000358518.
+* QPNamed supplies the check for face faceII using Li's proved signs.
+  Q_named and P_named have right side rhs. Gstar_named_nonneg gives
+  the sign. W_named_tables identifies the polynomial on inner triples.
+  Q_explicit and P_explicit use ordered pair sums with a factor 1/2.
+  PY_lower and QPNamedA's Y_lower give the two edge bounds with k=1.
+* QPScalar specializes Li's scalar inequality (7.3) for row II.
+
+The hypotheses in Hyp are angular. The choice of marks from actual
+distances, the rotations, the bound E <= 9S/4, the stronger slopes,
+the conversion of the tables to program input and the volume
+estimates are separate parts of the proof. Section 7.1 proves
+E <= 9S/4 and scalar/price.py checks the polynomial calculation.
+These modules do not formalize the 24-cell theorem.

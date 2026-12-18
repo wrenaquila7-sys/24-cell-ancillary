@@ -1,0 +1,49 @@
+The six Lean files in this folder are unmodified copies of files from
+the Lean development accompanying K. Li, The sphere packing problem in
+dimension 4, Hexagon 2612.02146v2.
+
+Repository  https://github.com/Felpix-Studios/sphere-packing
+Revision    7c17998e895690854512d486e44a824a00c4ee59
+Files       preprints/D4/lean/SpherePacking/Bernstein/CountPurePieceII.lean
+            preprints/D4/lean/SpherePacking/Bernstein/CountPureFaceII.lean
+            preprints/D4/lean/SpherePacking/LocalCount/CountEdgeII.lean
+            preprints/D4/lean/SpherePacking/LocalCount/PriceII.lean
+            preprints/D4/lean/SpherePacking/LocalCount/CountColumns.lean
+            preprints/D4/lean/SpherePacking/LocalCount/CountCosts.lean
+
+They are redistributed under the Apache License, Version 2.0. The file
+LICENSE in this folder is the LICENSE file of the repository at that
+revision. The repository has no NOTICE file. Its license and attribution
+notice is the following section of preprints/D4/lean/README.md at that
+revision, reproduced verbatim. Its first link refers to that LICENSE file.
+
+## License and attribution
+
+The repository uses the [Apache 2.0 license](../../../LICENSE). The following notice covers the angular certificate used in the local count.
+
+The formalization uses polynomial data derived from the angular certificate of David de Laat, Nando M. Leijenhorst and Willem H. H. de Muinck Keizer. See their [paper](https://arxiv.org/abs/2404.18794v2) and [data and scripts](https://doi.org/10.4121/74ce1c25-6fca-4680-8a36-e9c18e7e9594). The Lean development checks the required identities and inequalities. The data record specifies the MIT license. Copyright belongs to the authors named above.
+
+The infinitesimal rigidity argument is related to Tejasvi Singh Tomar's [work on the 24-cell](https://hexagonmath.org/2611.00390v2). The formalization uses an integer certificate for its tangent estimate.
+
+<details>
+<summary>MIT license for the angular certificate data</summary>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+</details>

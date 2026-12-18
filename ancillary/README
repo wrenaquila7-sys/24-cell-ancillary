@@ -1,0 +1,192 @@
+The 24-cell conjecture for Voronoi cells of unit-ball packings
+Replaying the finite checks
+=============================================================
+
+Start in a clean writable copy of ancillary. Compare the first
+command's digest with the SHA-256 of MANIFEST in Section 16 of the
+paper. Run the remaining commands only after it matches. The volume
+replay uses no download, solver, GPU or Lean installation.
+
+    sha256sum MANIFEST
+    sha256sum --quiet -c MANIFEST
+    nice -n 10 bash replay.sh all
+
+The second command should be silent. All commands must return 0.
+Before loading any local Python module, replay.sh checks that every
+file other than MANIFEST is listed, that all digests match and that
+there are no links, special files or extra directories. Keep logs,
+external archives and other files outside this tree. The script
+builds local binaries, removes them and repeats the inventory and
+digest checks. The full run ends with these two lines.
+
+    PASS angular checks for 62 volume rows
+    PASS all
+
+The run is sequential. One full run took about 1.07 CPU hours.
+The time depends on the machine. Use Bash on 64-bit Linux with GNU
+coreutils, a C.UTF-8 locale, Python 3.10 or later with the standard
+library and GNU g++ with C++20, signed __int128, libstdc++ and the
+sanitizer runtime. Tests here used Python 3.14.4 and g++ 15.2.0
+on x86-64.
+All C++ builds use -ffp-contract=off. The script sets a virtual
+memory limit of 3890000 KiB. Keep assertions
+and the compiler diagnostics enabled. Run one copy at a time per
+directory. A compiler error, exception, diagnostic abort, nonzero exit
+or incomplete run is a failure to verify.
+
+Shorter runs
+------------
+
+    nice -n 10 bash replay.sh scalar
+
+This takes the angular volume inequalities as hypotheses. It checks
+the pure sign, the small-displacement calculation, the scalar parts
+of the proof, the one-variable supports, case coverage and the two
+Table 2 substitutions. Expected output includes the following lines
+or line prefixes, with other diagnostics between them.
+
+    exact match to 305-term faceII after change₃
+    combined W checked 969
+    W <= 1.79764665e-6 verified
+    PASS 62 volume rows and 27 support files
+    PASS D<=2S
+    Ordered rank patterns d23..d28 906192
+    PASS distant strips, 12 rows
+    PASS middle minimum 0.00001296830234 m370
+    PASS combined x rectangles 105 endpoint and gap products 4209
+    PASS combined t rectangles 105 endpoint and gap products 213
+    PASS scalar checks and pure sign
+    PASS scalar
+
+In scalar mode "PASS 62 volume rows and 27 support files" confirms
+the file inventory. Use angles or all to check all 96 angular domains.
+
+The lines labelled "control" are deliberate tests. For example,
+deleting x45a should leave an uncovered point. A negative number in
+the two-later-site example shows that charging just one extra site
+without first screening d28 would be unsafe. The calculation always
+uses the signed charge for a pole known to lie in a finite interval.
+
+    nice -n 10 bash replay.sh angles
+
+This runs just the volume files and ends as follows.
+
+    PASS angular checks for 62 volume rows
+    PASS angles
+
+    nice -n 10 bash replay.sh sample
+
+This runs the scalar checks and then e28, h23, x35b, w22, j90, m370,
+q73, tight16 and bh. These exercise each kind of checker. The sample
+ends with the following lines and leaves 53 volume files unchecked.
+
+    PASS angular checks for 9 volume rows
+    PASS sample
+
+For a volume file look for "Checking" and the filename, followed by
+"PASS angular nodes" or "success 1 angular" for each domain. The
+ordinary-only files j90, i103 and i123 have one domain, as do the
+non-pole wide rows, the prefix rows and the distant rows. The other
+pole rows and the ten wide rows beginning with x or t have two.
+The full set has 96 domains. The file counts.tsv lists the number
+of domains, angular nodes and mark tests for each certificate in a
+reference run. The totals are 61,918,208 angular nodes and
+1,141,649,709 mark tests. To compare, sum the final success lines
+over the domains of each file, omitting progress lines. Heuristic
+choices can change the counts. The sign and coverage checks decide
+success.
+
+File map
+--------
+
+Use the entry points in replay.sh. Sections 11 to 15 of the paper
+describe the forms, geometry and verification algorithms.
+
+* The paper names a volume file by its stem. All 62 inputs are JSON.
+  In wide, count28.py handles the four d28 rows, higher.py the other
+  five screens and pole.py the ten large-displacement rows. They use
+  pole.cpp. In prefix, verify.py and verify.cpp check the four bounds
+  on prefixes of the ordered list of centres.
+* In pole, verify.py and cube.cpp check 27 files. Their matching .sph
+  files supply the nonnegative zonal coefficients for the upper bounds
+  on the marginal polynomials. Only the first list is used. The scalar
+  program recomputes the bounds. The field lo in a volume file is a
+  parameter at the moved pole height. The actual site may be nearer.
+* In distant/proof, verify.py and cube.cpp handle eleven files using
+  the edge polynomials. The subdirectory prior contains the different
+  checker needed for tight16. The executable for each checker must be
+  built in its own directory. The script takes care of this.
+* The local Python modules in these directories construct the forms,
+  test the matrices and compute outward bounds for the cap geometry.
+  The C++ files perform subdivision. Search programs, fitted floating
+  point solutions and stored subdivision trees are unnecessary.
+* li_audit.py checks the error in (Q), the two packed polynomial tables,
+  the alternative sparse face expansion and the cyclic and permutation
+  sums. distant/proof/pure.py and pure.cpp check the pure triple sign.
+* In scalar, base.py encloses the constants and caps. small.py checks
+  the contact matrix, hexagons and near-equality estimates. screens.py
+  covers the ordered-distance tests, the prefixes and the final ten
+  files. price.py and distant.py check the edge bounds, turns, overlap
+  and exterior charges. poles.py uses the one-variable Bernstein
+  arithmetic in univariate.py and reads cuts.txt, which lists the 36
+  rectangles in order as row, lower and upper p, lower and upper S.
+  rectangles.py and cases.py test the unions. An endpoint of 4 on the
+  p axis in these scripts labels the unbounded end including absence.
+
+Li inputs and additional Lean checks
+-------------------------------------
+
+The paper uses Li, Hexagon 2612.02146v2, Proposition 2.1 and the
+components of Section 7.6 specified in the derivation of (Q). Six
+unchanged Lean files in distant/li are read as coefficient data.
+They are from Felpix-Studios/sphere-packing at commit
+7c17998e895690854512d486e44a824a00c4ee59, under
+preprints/D4/lean/SpherePacking. CountPurePieceII and CountPureFaceII
+come from Bernstein. CountEdgeII, PriceII, CountColumns and CountCosts
+come from LocalCount.
+
+These six files are redistributed under the Apache License, Version
+2.0, of the upstream repository. distant/li/LICENSE is its license
+text. distant/li/NOTICE identifies the files and reproduces the
+repository's license and attribution notice. These terms cover only
+the six Lean files in distant/li. The other files in this archive
+carry no license of their own here. Their license is stated where
+the archive is published.
+
+The six modules in lean are additional proofs for this paper.
+They give the finite cubic count, the marked bounds (Q) and (P) for
+the specified row-II witness, its table identity, the two basic edge
+bounds and the scalar row. See lean/README for the exact revision,
+build commands, required libraries, hypotheses and checks.
+Compiling these modules requires Li's full development. No Lean
+command is part of replay.sh.
+
+Jaswal inputs and optional data check
+-------------------------------------
+
+We use Jaswal, Hexagon 2612.02584v1, Lemma 5.9,
+Propositions 5.2 and 5.3 and Lemma 6.5 with two Table 2 rows. The row
+headers and SHA-256 digests in scalar/windows.txt refer to these files
+in Zenodo 25255651, DOI 10.5281/zenodo.25255651.
+
+    certificates/pairs/25-24/pole_2.322-2.332.json
+    certificates/pairs/25-24/pole_2.342-2.35194.json
+
+The scalar step in replay.sh checks the substitutions against these
+headers and prints the recorded digests. To compare them with the
+actual files, obtain sphere-packing-dimension-4-data.zip from
+https://doi.org/10.5281/zenodo.25255651 and keep it outside ancillary.
+From ancillary, use the downloaded ZIP directly.
+
+    nice -n 10 python3 -IBS check_windows.py /path/to/sphere-packing-dimension-4-data.zip
+
+This checks the SHA-256 of the archive, reads the two members under
+sphere-packing-dimension-4-data/ and compares the SHA-256 of each
+uncompressed member and its units, n, h, b and w fields with
+scalar/windows.txt. The expected last line is
+
+    PASS Zenodo 25255651 data ZIP, two member digests and headers
+
+The comparison identifies the inputs. The exclusions and stability
+results themselves are used as cited in the paper. Neither the ZIP
+comparison nor replay.sh rechecks the proofs of those results.
